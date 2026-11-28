@@ -68,8 +68,25 @@
   .page-head h1{ font-size:clamp(2rem,5vw,2.6rem); margin:0 0 14px; }
   .page-head p{ color:var(--slate); margin:0; }
 
+  .kifu-banner-wrap{ max-width:1080px; margin:40px auto 0; padding:0 6vw; }
+  .kifu-banner{
+    display:flex; align-items:center; justify-content:space-between; gap:20px;
+    position:relative; overflow:hidden; text-decoration:none;
+    background:var(--navy-panel); border:1px solid var(--line); border-radius:4px;
+    padding:22px 26px; transition:transform .2s ease, border-color .2s ease;
+  }
+  .kifu-banner::before{
+    content:""; position:absolute; left:0; top:0; bottom:0; width:3px;
+    background:linear-gradient(180deg,var(--brass),transparent);
+  }
+  .kifu-banner:hover{ transform:translateY(-2px); border-color:var(--brass); }
+  .kifu-banner .tag{ font-family:"JetBrains Mono",monospace; font-size:.7rem; letter-spacing:.18em; color:var(--brass-soft); text-transform:uppercase; }
+  .kifu-banner h2{ font-size:1.1rem; margin:6px 0 4px; color:var(--ivory); }
+  .kifu-banner p{ margin:0; font-size:.88rem; color:var(--slate); }
+  .kifu-banner .arrow{ font-family:"JetBrains Mono",monospace; font-size:1.2rem; color:var(--brass); flex-shrink:0; }
+
   .gallery-grid{
-    max-width:1080px; margin:56px auto 100px; padding:0 6vw;
+    max-width:1080px; margin:32px auto 100px; padding:0 6vw;
     display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:26px;
   }
   .plate{
@@ -156,6 +173,17 @@
   <span class="eyebrow">Gallery</span>
   <h1>盤面ギャラリー</h1>
   <p>印象に残った局面や、あとで検討し直したい盤面をまとめていく場所です。</p>
+</div>
+
+<div class="kifu-banner-wrap">
+  <a class="kifu-banner" href="kifu.html">
+    <div>
+      <span class="tag">Kifu</span>
+      <h2>棋譜一覧</h2>
+      <p>対局の記録を、盤面の上で一手番ずつ追いかけられます。</p>
+    </div>
+    <span class="arrow">→</span>
+  </a>
 </div>
 
 <div class="gallery-grid">
