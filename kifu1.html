@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>棋譜ビューア | 賽の音</title>
+<meta name="description" content="バックギャモンの盤面を一手ずつ進めながら棋譜を見られるページ。">
+<meta name="robots" content="noai, noimageai">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy-deep:#0b1a2e;
+    --navy-panel:#122943;
+    --point-a:#173a5c;
+    --point-b:#2f6b95;
+    --brass:#c9a24b;
+    --brass-soft:#e3c37a;
+    --ivory:#f1ece1;
+    --slate:#93a8bd;
+    --line:rgba(201,162,75,0.28);
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0; background:var(--navy-deep); color:var(--ivory);
+    font-family:"Zen Kaku Gothic New", sans-serif; line-height:1.85;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.logo{ font-family:"Shippori Mincho", serif; font-weight:600; letter-spacing:.04em; }
+  .mono{ font-family:"JetBrains Mono", monospace; }
+  a{ color:inherit; }
+  a:focus-visible, button:focus-visible, input:focus-visible{ outline:3px solid var(--brass); outline-offset:3px; }
+
+  /* ---------- header ---------- */
+  header.site-header{
+    position:sticky; top:0; z-index:50;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:18px 6vw; background:rgba(11,26,46,0.88);
+    backdrop-filter:blur(6px); border-bottom:1px solid var(--line);
+  }
+  .logo{ font-size:1.3rem; color:var(--ivory); text-decoration:none; display:flex; align-items:center; gap:10px;}
+  .logo .pip-mark{ width:14px;height:14px;border-radius:50%;background:var(--brass); box-shadow:8px 0 0 var(--brass), 16px 0 0 var(--brass); margin-right:6px;}
+  nav.main-nav{ display:flex; gap:clamp(14px,3vw,32px); font-size:.92rem; }
+  nav.main-nav a{ text-decoration:none; color:var(--slate); padding-bottom:4px; transition:color .2s ease;}
+  nav.main-nav a:hover, nav.main-nav a:focus-visible{ color:var(--brass-soft); }
+  nav.main-nav a.current{ color:var(--ivory); border-bottom:2px solid var(--brass); }
+  .menu-toggle{ display:none; background:none; border:none; color:var(--brass-soft); font-size:1.4rem; cursor:pointer; }
+
+  .points-row{ display:flex; width:100%; height:26px; }
+  .points-row .point{ flex:1; clip-path:polygon(50% 100%,0 0,100% 0); }
+  .points-row .point:nth-child(odd){ background:var(--point-a); }
+  .points-row .point:nth-child(even){ background:var(--point-b); }
+
+  /* ---------- page hero ---------- */
+  .page-hero{ padding:56px 6vw 28px; text-align:center; }
+  .crumb{ font-size:.82rem; color:var(--slate); margin:0 0 14px; }
+  .crumb a{ color:var(--brass-soft); font-weight:700; text-decoration:none; }
+  .crumb a:hover{ text-decoration:underline; }
+  .eyebrow{ font-family:"JetBrains Mono",monospace; font-size:.76rem; letter-spacing:.28em; color:var(--brass-soft); margin-bottom:12px; }
+  .page-hero h1{ font-size:clamp(1.7rem,4vw,2.4rem); margin:0 0 12px; }
+  .game-meta{ display:flex; flex-wrap:wrap; justify-content:center; gap:4px 22px; font-size:.88rem; color:var(--slate); }
+  .game-meta b{ color:var(--ivory); font-weight:700; }
+
+  /* ---------- viewer ---------- */
+  .viewer{ max-width:1120px; margin:0 auto; padding:10px 6vw 60px; }
+  .viewer-grid{ display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,0.7fr); gap:30px; align-items:start; }
+  @media (max-width:900px){ .viewer-grid{ grid-template-columns:1fr; } }
+
+  .board-col{ display:flex; flex-direction:column; gap:10px; }
+  .board-frame{ border:8px solid #8a6f2f; box-shadow:0 18px 40px rgba(0,0,0,.45); line-height:0; background:var(--navy-deep); }
+  .board-frame svg{ width:100%; height:auto; display:block; }
+
+  .tally{
+    display:flex; align-items:center; flex-wrap:wrap; gap:6px 18px; min-height:48px;
+    padding:8px 16px; background:var(--navy-panel); border:1px solid var(--line);
+  }
+  .tally-label{ font-family:"Shippori Mincho",serif; font-weight:700; font-size:.88rem; color:var(--ivory); white-space:nowrap; display:flex; align-items:center; gap:8px; }
+  .chip{ width:14px; height:14px; border-radius:50%; display:inline-block; }
+  .chip.c0{ background:var(--ivory); box-shadow:inset 0 0 0 2px #a88a4d; }
+  .chip.c1{ background:var(--brass); box-shadow:inset 0 0 0 2px #7a5f1f; }
+  .tally-stats{ display:flex; flex-wrap:wrap; gap:4px 16px; font-size:.8rem; color:var(--slate); }
+  .tally-stats b{ color:var(--ivory); font-family:"JetBrains Mono",monospace; font-weight:600; }
+
+  .side{ display:flex; flex-direction:column; gap:16px; }
+  .panel{ background:var(--navy-panel); border:1px solid var(--line); padding:18px 20px; }
+  .panel h2{ font-family:"JetBrains Mono",monospace; font-size:.72rem; letter-spacing:.22em; color:var(--brass-soft); font-weight:600; margin:0 0 10px; }
+  .now{ font-family:"Shippori Mincho",serif; font-size:1.1rem; font-weight:700; color:var(--ivory); min-height:1.9em; word-break:break-word; }
+  .caps{ font-size:.8rem; color:var(--slate); margin-top:6px; }
+  .dice-row{ display:flex; gap:10px; margin-top:10px; min-height:44px; align-items:center; }
+  .cube-chip{
+    display:inline-block; font-family:"JetBrains Mono",monospace; font-size:.8rem;
+    padding:6px 14px; border:1px solid var(--brass); color:var(--brass-soft); border-radius:3px;
+  }
+  .die{
+    width:42px; height:42px; border-radius:7px; background:var(--ivory);
+    display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr);
+    padding:6px; gap:1px; box-shadow:0 4px 10px rgba(0,0,0,.35);
+  }
+  .die .pip{ width:7px; height:7px; border-radius:50%; background:var(--navy-deep); align-self:center; justify-self:center; opacity:0; }
+  .die[data-face="1"] .p5{opacity:1;}
+  .die[data-face="2"] .p1,.die[data-face="2"] .p9{opacity:1;}
+  .die[data-face="3"] .p1,.die[data-face="3"] .p5,.die[data-face="3"] .p9{opacity:1;}
+  .die[data-face="4"] .p1,.die[data-face="4"] .p3,.die[data-face="4"] .p7,.die[data-face="4"] .p9{opacity:1;}
+  .die[data-face="5"] .p1,.die[data-face="5"] .p3,.die[data-face="5"] .p5,.die[data-face="5"] .p7,.die[data-face="5"] .p9{opacity:1;}
+  .die[data-face="6"] .p1,.die[data-face="6"] .p3,.die[data-face="6"] .p4,.die[data-face="6"] .p6,.die[data-face="6"] .p7,.die[data-face="6"] .p9{opacity:1;}
+
+  .comment{ font-size:.92rem; min-height:3.6em; margin:0; color:var(--ivory); }
+  .comment.empty{ color:var(--slate); }
+
+  .controls{ display:flex; gap:8px; }
+  .ctl{
+    flex:1; min-width:48px; font-family:inherit; font-size:1rem; font-weight:700; padding:10px 0;
+    border:1.5px solid var(--line); border-radius:2px; background:var(--navy-deep); color:var(--ivory);
+    cursor:pointer; transition:background .2s ease, color .2s ease, border-color .2s ease;
+  }
+  .ctl:hover:not(:disabled){ background:var(--brass); color:var(--navy-deep); border-color:var(--brass); }
+  .ctl.main{ background:var(--brass); border-color:var(--brass); color:var(--navy-deep); }
+  .ctl.main:hover:not(:disabled){ background:var(--brass-soft); border-color:var(--brass-soft); }
+  .ctl:disabled{ opacity:.35; cursor:not-allowed; }
+  .slider-row{ margin-top:14px; display:flex; align-items:center; gap:12px; font-size:.8rem; color:var(--slate); }
+  .slider-row input[type=range]{ flex:1; accent-color:var(--brass); }
+  .hint{ font-size:.74rem; color:var(--slate); margin:10px 0 0; }
+
+  .movelist{ display:flex; flex-wrap:wrap; gap:6px; max-height:240px; overflow-y:auto; }
+  .mv{
+    font-family:"JetBrains Mono",monospace; font-size:.74rem; padding:4px 10px; border-radius:2px;
+    border:1px solid var(--line); background:var(--navy-deep); color:var(--ivory); cursor:pointer;
+  }
+  .mv.b{ border-left:6px solid var(--ivory); }
+  .mv.w{ border-left:6px solid var(--brass); }
+  .mv:hover{ background:var(--point-a); }
+  .mv.active{ background:var(--brass); color:var(--navy-deep); border-color:var(--brass); }
+
+  /* ---------- other games ---------- */
+  .others{ max-width:1120px; margin:0 auto; padding:0 6vw 100px; }
+  .others h2{ font-size:1.2rem; margin:0 0 6px; }
+  .others p{ font-size:.86rem; color:var(--slate); margin:0 0 16px; }
+  .others p a{ color:var(--brass-soft); font-weight:700; }
+  .other-list{ display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:14px; }
+  .other{
+    display:block; position:relative; background:var(--navy-panel); border:1px solid var(--line);
+    padding:14px 18px; text-decoration:none; transition:transform .2s ease, border-color .2s ease;
+  }
+  .other::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:linear-gradient(180deg,var(--brass),transparent); }
+  .other:hover{ transform:translateY(-3px); border-color:var(--brass); }
+  .other.now-playing{ border-color:var(--brass); }
+  .other b{ display:block; font-family:"Shippori Mincho",serif; font-size:.98rem; }
+  .other span{ font-size:.76rem; color:var(--slate); }
+
+  /* ---------- footer ---------- */
+  footer{ border-top:1px solid var(--line); background:var(--navy-panel); }
+  .footer-inner{ max-width:1080px; margin:0 auto; padding:56px 6vw 40px; }
+  .footer-grid{ display:grid; grid-template-columns:1.3fr 1fr; gap:48px; margin-bottom:48px; }
+  @media (max-width:720px){ .footer-grid{ grid-template-columns:1fr; } }
+  .footer-grid h3{ font-size:1rem; margin:0 0 18px; }
+  .contact-form{ display:flex; flex-direction:column; gap:12px; max-width:420px; }
+  .contact-form input, .contact-form textarea{
+    background:var(--navy-deep); border:1px solid var(--line); color:var(--ivory);
+    padding:11px 14px; border-radius:3px; font-family:inherit; font-size:.9rem;
+  }
+  .contact-form textarea{ resize:vertical; min-height:96px; }
+  .contact-form button{
+    align-self:flex-start; background:var(--brass); color:var(--navy-deep); border:none;
+    padding:11px 24px; border-radius:3px; font-weight:700; cursor:pointer; font-family:inherit; transition:background .18s ease;
+  }
+  .contact-form button:hover{ background:var(--brass-soft); }
+  .platform-links{ list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:10px; }
+  .platform-links a{ text-decoration:none; color:var(--slate); font-size:.92rem; transition:color .18s ease; }
+  .platform-links a:hover{ color:var(--brass-soft); }
+  .footer-meta{ border-top:1px solid var(--line); padding-top:24px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; font-size:.8rem; color:var(--slate); }
+
+  @media (max-width:720px){
+    .menu-toggle{ display:block; }
+    nav.main-nav{
+      display:none; position:absolute; top:100%; right:6vw; width:200px; flex-direction:column;
+      background:var(--navy-panel); border:1px solid var(--line); border-radius:0 0 6px 6px; padding:12px; gap:6px;
+    }
+    nav.main-nav.active{ display:flex; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{ transition:none !important; animation:none !important; scroll-behavior:auto !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <a href="index.html" class="logo"><span class="pip-mark" aria-hidden="true"></span>賽の音</a>
+  <button class="menu-toggle" onclick="document.getElementById('mainNav').classList.toggle('active')" aria-label="メニューを開く">☰</button>
+  <nav class="main-nav" id="mainNav">
+    <a href="index.html">HOME</a>
+    <a href="blog.html">学習日記</a>
+    <a href="gallery.html" class="current">盤面ギャラリー</a>
+    <a href="about.html">このサイトについて</a>
+  </nav>
+</header>
+
+<div class="points-row" aria-hidden="true">
+  <div class="point"></div><div class="point"></div><div class="point"></div><div class="point"></div>
+  <div class="point"></div><div class="point"></div><div class="point"></div><div class="point"></div>
+  <div class="point"></div><div class="point"></div><div class="point"></div><div class="point"></div>
+</div>
+
+<main>
+
+  <section class="page-hero">
+    <p class="crumb"><a href="gallery.html">ギャラリー</a> ／ <a href="kifu.html">棋譜一覧</a></p>
+    <div class="eyebrow">KIFU VIEWER</div>
+    <h1 id="gameTitle">棋譜ビューア</h1>
+    <div class="game-meta" id="gameMeta"></div>
+  </section>
+
+  <section class="viewer">
+    <div class="viewer-grid">
+
+      <div class="board-col">
+        <div class="tally" id="tallyTop"></div>
+        <div class="board-frame" id="boardWrap" aria-live="polite"></div>
+        <div class="tally" id="tallyBottom"></div>
+      </div>
+
+      <div class="side">
+        <div class="panel">
+          <h2>NOW</h2>
+          <div class="now" id="nowText"></div>
+          <div class="dice-row" id="diceRow"></div>
+          <div class="caps" id="capsText"></div>
+        </div>
+
+        <div class="panel">
+          <h2>COMMENT</h2>
+          <p class="comment" id="commentText"></p>
+        </div>
+
+        <div class="panel">
+          <h2>CONTROL</h2>
+          <div class="controls">
+            <button class="ctl" id="btnFirst" aria-label="最初へ">⏮</button>
+            <button class="ctl" id="btnPrev" aria-label="一手戻る">◀</button>
+            <button class="ctl main" id="btnNext" aria-label="一手進む">▶</button>
+            <button class="ctl" id="btnLast" aria-label="最後へ">⏭</button>
+          </div>
+          <div class="slider-row">
+            <span>0</span>
+            <input type="range" id="slider" min="0" value="0" aria-label="手数">
+            <span id="sliderMax"></span>
+          </div>
+          <p class="hint">キーボードの ← → でも進められます（Home / End で最初・最後）。</p>
+        </div>
+
+        <div class="panel">
+          <h2>MOVES</h2>
+          <div class="movelist" id="moveList"></div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="others">
+    <h2>ほかの棋譜</h2>
+    <p><a href="kifu.html">棋譜一覧ページ</a>からもまとめて見られます。</p>
+    <div class="other-list" id="otherList"></div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-grid">
+      <div>
+        <h3>お問い合わせ</h3>
+        <form class="contact-form" action="https://formspree.io/f/maqvpvoz" method="POST">
+          <input type="text" name="name" placeholder="お名前" required>
+          <input type="email" name="email" placeholder="メールアドレス" required>
+          <textarea name="message" placeholder="メッセージ" required></textarea>
+          <button type="submit">送信する</button>
+        </form>
+      </div>
+      <div>
+        <h3>Azalea Creative Room</h3>
+        <ul class="platform-links">
+          <li><a href="https://azaleacreativeroom888.github.io/" target="_blank" rel="noopener">メインサイト / Azalea Creative Room</a></li>
+          <li><a href="https://azaleacreativeroom888.github.io/links.html" target="_blank" rel="noopener">全サイトリンク集</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-meta">
+      <span>本サイトのテキスト・画像・デザインのAI学習への使用を禁じます。</span>
+      <span>賽の音 — Backgammon Study Notes</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* =========================================================
+   棋譜データ（バックギャモン用）
+   - moves は「1手番＝1つの文字列」で並べる
+       通常の手番　　"ダイス2つ: 動かし方 動かし方 ..."   例: "31: 8/5 6/5"
+       ダンス（動かせない）　"64: -"
+   - 動かし方は一般的な表記
+       "8/5"　　　　8ポイントから5ポイントへ
+       "bar/22"　　バーから22ポイントへ入れる
+       "6/off"　　　6ポイントからベアオフ
+       "13/11*"　　 ヒット（* は付けても付けなくてもOK。ヒットは自動判定）
+       "6/off(2)"　同じ動きを2回
+   - ポイント番号は「その手番を指す人から見た番号」で書く（相手の手番も相手視点でOK）
+   - キューブ操作は 1手番として単独で書く
+       "D" … ダブル　"T" … テイク　"X" … ドロップ
+       ダブルしたのは「次に指すはずだった人」、返答は相手。テイク後はダブルした人がダイスを振る
+   - 先手（▲）から交互に指した扱い。初期配置は標準の配置
+   - comments は { 手番の番号: "コメント" } で任意に追加
+   - 1局1ファイル方式：新しい棋譜を増やすときは、このファイルをまるごとコピーして
+     kifu2.html のような名前で保存し、GAME の中身を書き換える。
+     そのあと OTHERS にも追記する（全ての kifu*.html で揃えること）。
+     kifu.html の棋譜一覧にもカードを1つ足す。
+   ========================================================= */
+const GAME = {
+  title: "サンプル：練習対局",
+  date: "2026.11.28",
+  first: "自分",
+  second: "相手",
+  match: "1ポイントマッチ",
+  result: "（サンプルなので未記入）",
+  moves: [
+    "31: 8/5 6/5",
+    "41: 24/23 13/9",
+    "62: 24/18 13/11",
+    "53: 8/3 6/3",
+    "21: 18/16* 6/5",
+    "32: bar/22 13/11",
+    "D",
+    "T",
+    "43: 13/9 13/10"
+  ],
+  comments: {
+    1: "初手31の定番、5ポイントを作る手。8/5 6/5。",
+    2: "相手の41は24/23 13/9。13/9のチェッカーが1枚だけで狙われやすい。",
+    3: "62で24/18 13/11。18ポイントに出たチェッカーが、次のヒットを狙う。",
+    4: "相手は53で3ポイントを作った。",
+    5: "18/16*で相手のブロットをヒット。相手はバーに送られた。",
+    6: "相手はバーから入るのが最優先。bar/22で入ってから、残りの目で13/11。",
+    7: "ここでダブル。キューブが2になる。",
+    8: "相手はテイク。キューブは相手側に移る。",
+    9: "43で13/9 13/10。サンプルはここまで。実際の棋譜に差し替えてね。"
+  }
+};
+
+/* 「ほかの棋譜」欄に出す一覧。棋譜を増やしたら、このファイルも含めて
+   全部の kifu*.html の OTHERS を同じ内容に揃えてね。
+   href には自分自身も入れてOK（自動でハイライトされる）。 */
+const OTHERS = [
+  { href: "kifu1.html", title: "サンプル：練習対局", date: "2026.11.28", moves: 9 }
+];
+
+/* ---------------- 以下、ビューアの処理 ---------------- */
+const game = GAME;
+const $ = id => document.getElementById(id);
+
+const MARK = ["▲", "△"];
+const WHO = ["先手", "後手"];
+const NAMES = [game.first, game.second];
+let step = 0;
+
+/* 盤は pts[1..24]。正の数＝先手のチェッカー、負の数＝後手のチェッカー。
+   番号は先手視点。後手のポイント n は 25-n に対応する。 */
+function initState(){
+  const pts = Array(26).fill(0);
+  pts[24] = 2; pts[13] = 5; pts[8] = 3; pts[6] = 5;
+  pts[1] = -2; pts[12] = -5; pts[17] = -3; pts[19] = -5;
+  return { pts, bar:[0, 0], off:[0, 0], cube:{ value:1, owner:null } };
+}
+const mapPt = (c, n) => c === 0 ? n : 25 - n;
+const sgn = c => c === 0 ? 1 : -1;
+
+function parseEntry(src){
+  const s = String(src || "").trim();
+  if (/^D$/i.test(s)) return { type:"double" };
+  if (/^T$/i.test(s)) return { type:"take" };
+  if (/^X$/i.test(s)) return { type:"drop" };
+  const m = /^([1-6])([1-6])\s*:\s*(.*)$/.exec(s);
+  if (!m) return null;
+  const rest = m[3].trim();
+  const toks = (rest === "" || rest === "-") ? [] : rest.split(/\s+/);
+  const moves = [];
+  for (const t of toks){
+    const mm = /^(bar|\d{1,2})\/(off|\d{1,2})\*?(?:\((\d)\))?$/i.exec(t);
+    if (!mm) return { type:"roll", d:[+m[1], +m[2]], moves:[], bad:true, raw:s };
+    moves.push({ from:mm[1].toLowerCase(), to:mm[2].toLowerCase(), n:mm[3] ? +mm[3] : 1 });
+  }
+  return { type:"roll", d:[+m[1], +m[2]], moves };
+}
+
+function applyMove(st, c, from, to, touched){
+  const s = sgn(c);
+  let fi = null, ti = null;
+  if (from === "bar"){
+    if (st.bar[c] <= 0) return { ok:false };
+  } else {
+    fi = mapPt(c, +from);
+    if (!(fi >= 1 && fi <= 24) || st.pts[fi] * s <= 0) return { ok:false };
+  }
+  if (to !== "off"){
+    ti = mapPt(c, +to);
+    if (!(ti >= 1 && ti <= 24)) return { ok:false };
+    if (st.pts[ti] * s < 0 && Math.abs(st.pts[ti]) > 1) return { ok:false };
+  }
+  if (from === "bar") st.bar[c]--; else { st.pts[fi] -= s; touched.add(fi); }
+  let hit = false;
+  if (to === "off") st.off[c]++;
+  else {
+    if (st.pts[ti] * s < 0){ st.pts[ti] = 0; st.bar[1 - c]++; hit = true; }
+    st.pts[ti] += s; touched.add(ti);
+  }
+  return { ok:true, hit };
+}
+
+function play(upto){
+  const st = initState();
+  const info = [];
+  let cur = 0, pending = false, last = new Set();
+  for (let i = 0; i < upto; i++){
+    const e = parseEntry(game.moves[i]);
+    last = new Set();
+    if (!e){ info.push({ actor:cur, type:"bad", text:"？", dice:null }); continue; }
+    if (e.type === "double"){
+      pending = true;
+      info.push({ actor:cur, type:"cube", text:"ダブル（" + (st.cube.value * 2) + "）", dice:null });
+      continue;
+    }
+    if (e.type === "take" || e.type === "drop"){
+      const actor = cur ^ 1;
+      if (e.type === "take"){ st.cube.value *= 2; st.cube.owner = actor; }
+      pending = false;
+      info.push({ actor, type:"cube", text:e.type === "take" ? "テイク" : "ドロップ", dice:null });
+      continue;
+    }
+    const actor = cur;
+    const dstr = e.d[0] + "" + e.d[1];
+    if (e.bad){
+      info.push({ actor, type:"roll", text:e.raw + "？", dice:e.d });
+      cur ^= 1; continue;
+    }
+    const parts = [];
+    let bad = false;
+    for (const mv of e.moves){
+      let hitAny = false;
+      for (let k = 0; k < mv.n; k++){
+        const r = applyMove(st, actor, mv.from, mv.to, last);
+        if (!r.ok){ bad = true; break; }
+        if (r.hit) hitAny = true;
+      }
+      const base = mv.from + "/" + mv.to + (hitAny ? "*" : "") + (mv.n > 1 ? "(" + mv.n + ")" : "");
+      parts.push(bad ? base + "？" : base);
+      if (bad) break;
+    }
+    info.push({ actor, type:"roll", text:dstr + ": " + (parts.length ? parts.join(" ") : "ダンス"), dice:e.d });
+    cur ^= 1;
+  }
+  return { st, info, last, cur, pending };
+}
+
+const FULL = play(game.moves.length);
+const LABELS = FULL.info.map(x => MARK[x.actor] + " " + x.text);
+
+function pips(st){
+  let a = st.bar[0] * 25, b = st.bar[1] * 25;
+  for (let i = 1; i <= 24; i++){
+    const v = st.pts[i];
+    if (v > 0) a += v * i; else if (v < 0) b += (-v) * (25 - i);
+  }
+  return [a, b];
+}
+
+/* ---------------- 盤の描画 ---------------- */
+const PW = 44, BARW = 42, TRAYW = 54, CUBEW = 50, LABH = 22, PH = 170, GAP = 44, R = 17;
+const X0 = CUBEW;
+const W = CUBEW + PW*12 + BARW + TRAYW;
+const H = LABH + PH*2 + GAP + LABH;
+const Y_TOP = LABH;
+const Y_BOT = LABH + PH*2 + GAP;
+const Y_MID = LABH + PH + GAP/2;
+const TRI = 158;
+
+function ptGeom(n){
+  let bottom, half, col;
+  if (n <= 12){ bottom = true;  if (n >= 7){ half = 0; col = 12 - n; } else { half = 1; col = 6 - n; } }
+  else        { bottom = false; if (n <= 18){ half = 0; col = n - 13; } else { half = 1; col = n - 19; } }
+  const xl = X0 + (half ? PW*6 + BARW : 0) + col*PW;
+  return { bottom, xl, cx: xl + PW/2 };
+}
+
+function checkerSVG(c, cx, cy, label){
+  const fill = c === 0 ? "url(#gIvory)" : "url(#gBrass)";
+  const stroke = c === 0 ? "#a88a4d" : "#7a5f1f";
+  let s = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>` +
+          `<circle cx="${cx}" cy="${cy}" r="${R - 6}" fill="none" stroke="${stroke}" stroke-opacity="0.45" stroke-width="1"/>`;
+  if (label) s += `<text x="${cx}" y="${cy + 5}" font-size="14" font-weight="700" text-anchor="middle" fill="#0b1a2e" font-family="JetBrains Mono, monospace">${label}</text>`;
+  return s;
+}
+
+function drawBoard(st, last){
+  let s = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${step}手目の局面">`;
+  s += `<defs>` +
+    `<radialGradient id="gIvory" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#d9cfb4"/></radialGradient>` +
+    `<radialGradient id="gBrass" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="#e8cd85"/><stop offset="1" stop-color="#b08a35"/></radialGradient>` +
+    `</defs>`;
+  s += `<rect width="${W}" height="${H}" fill="#0b1a2e"/>`;
+  s += `<rect x="${X0 + PW*6}" y="${Y_TOP}" width="${BARW}" height="${Y_BOT - Y_TOP}" fill="#081322"/>`;
+  s += `<rect x="${X0 + PW*12 + BARW}" y="${Y_TOP}" width="${TRAYW}" height="${Y_BOT - Y_TOP}" fill="#081322"/>`;
+  s += `<line x1="${X0 + PW*12 + BARW}" y1="${Y_MID}" x2="${W}" y2="${Y_MID}" stroke="#c9a24b" stroke-opacity="0.35"/>`;
+
+  // points
+  for (let n = 1; n <= 24; n++){
+    const g = ptGeom(n);
+    const color = n % 2 ? "#2f6b95" : "#173a5c";
+    const y0 = g.bottom ? Y_BOT : Y_TOP;
+    const ty = g.bottom ? Y_BOT - TRI : Y_TOP + TRI;
+    const poly = `${g.xl},${y0} ${g.xl + PW},${y0} ${g.cx},${ty}`;
+    s += `<polygon points="${poly}" fill="${color}"/>`;
+    if (last.has(n)) s += `<polygon points="${poly}" fill="#c9a24b" fill-opacity="0.22" stroke="#e3c37a" stroke-width="2" stroke-linejoin="round"/>`;
+    const ly = g.bottom ? Y_BOT + 16 : Y_TOP - 7;
+    s += `<text x="${g.cx}" y="${ly}" font-size="11" text-anchor="middle" fill="#93a8bd" font-family="JetBrains Mono, monospace">${n}</text>`;
+  }
+
+  // checkers on points
+  for (let n = 1; n <= 24; n++){
+    const v = st.pts[n];
+    if (!v) continue;
+    const c = v > 0 ? 0 : 1, cnt = Math.abs(v), g = ptGeom(n);
+    const shown = Math.min(cnt, 5);
+    for (let i = 0; i < shown; i++){
+      const cy = g.bottom ? Y_BOT - R - 1 - i*2*R : Y_TOP + R + 1 + i*2*R;
+      s += checkerSVG(c, g.cx, cy, (i === 4 && cnt > 5) ? cnt : null);
+    }
+  }
+
+  // bar
+  const bx = X0 + PW*6 + BARW/2;
+  for (let i = 0; i < st.bar[1]; i++) s += checkerSVG(1, bx, Y_MID - (R + 4) - i*2*R, null);
+  for (let i = 0; i < st.bar[0]; i++) s += checkerSVG(0, bx, Y_MID + (R + 4) + i*2*R, null);
+
+  // off trays
+  const tx = X0 + PW*12 + BARW + (TRAYW - 40)/2;
+  for (let i = 0; i < st.off[1]; i++){
+    s += `<rect x="${tx}" y="${Y_TOP + 3 + i*11}" width="40" height="9" rx="2" fill="url(#gBrass)" stroke="#7a5f1f"/>`;
+  }
+  for (let i = 0; i < st.off[0]; i++){
+    s += `<rect x="${tx}" y="${Y_BOT - 12 - i*11}" width="40" height="9" rx="2" fill="url(#gIvory)" stroke="#a88a4d"/>`;
+  }
+
+  // cube
+  const cv = st.cube;
+  const cy = cv.owner === null ? Y_MID : (cv.owner === 0 ? Y_BOT - 24 : Y_TOP + 24);
+  const label = cv.value === 1 ? 64 : cv.value;
+  s += `<rect x="${CUBEW/2 - 17}" y="${cy - 17}" width="34" height="34" rx="6" fill="url(#gIvory)" stroke="#c9a24b" stroke-width="2"/>`;
+  s += `<text x="${CUBEW/2}" y="${cy + 6}" font-size="${String(label).length > 2 ? 14 : 18}" font-weight="700" text-anchor="middle" fill="#0b1a2e" font-family="Shippori Mincho, serif">${label}</text>`;
+
+  s += `</svg>`;
+  return s;
+}
+
+/* ---------------- 画面の更新 ---------------- */
+function dieHTML(v){
+  let p = "";
+  for (let i = 1; i <= 9; i++) p += `<span class="pip p${i}"></span>`;
+  return `<div class="die" data-face="${v}" aria-label="${v}の目">${p}</div>`;
+}
+
+function tallyHTML(c, st, pp){
+  const bits = [`<span>ピップ <b>${pp[c]}</b></span>`, `<span>ベアオフ <b>${st.off[c]}/15</b></span>`];
+  if (st.bar[c] > 0) bits.push(`<span>バー <b>${st.bar[c]}</b></span>`);
+  if (st.cube.owner === c) bits.push(`<span>キューブ所有 <b>${st.cube.value}</b></span>`);
+  return `<span class="tally-label"><span class="chip c${c}"></span>${MARK[c]} ${WHO[c]}　${NAMES[c]}</span>` +
+         `<div class="tally-stats">${bits.join("")}</div>`;
+}
+
+function draw(){
+  const pos = play(step);
+  const st = pos.st;
+  $('boardWrap').innerHTML = drawBoard(st, pos.last);
+  const pp = pips(st);
+  $('tallyTop').innerHTML = tallyHTML(1, st, pp);
+  $('tallyBottom').innerHTML = tallyHTML(0, st, pp);
+
+  const cv = st.cube;
+  const cubeText = "キューブ：" + (cv.owner === null ? "センター" : MARK[cv.owner] + "が所有（" + cv.value + "）");
+
+  if (step === 0){
+    $('nowText').textContent = "対局開始前";
+    $('diceRow').innerHTML = "";
+    $('capsText').textContent = "次の手番：先手（▲）／ " + cubeText;
+  } else {
+    const it = pos.info[step - 1];
+    $('nowText').textContent = step + "手目　" + MARK[it.actor] + " " + it.text;
+    $('diceRow').innerHTML = it.dice ? dieHTML(it.dice[0]) + dieHTML(it.dice[1])
+      : (it.type === "cube" ? `<span class="cube-chip">CUBE ${it.text}</span>` : "");
+    if (step >= game.moves.length){
+      $('capsText').textContent = "棋譜の最後です ／ " + cubeText;
+    } else {
+      const next = pos.pending ? pos.cur ^ 1 : pos.cur;
+      $('capsText').textContent = "次の手番：" + WHO[next] + "（" + MARK[next] + "）" +
+        (pos.pending ? "（ダブルへの返答）" : "") + " ／ " + cubeText;
+    }
+  }
+  const c = game.comments && game.comments[step];
+  $('commentText').textContent = c || (step === 0 ? "▶ を押すと一手番ずつ進みます。" : "この手へのコメントはありません。");
+  $('commentText').className = "comment" + (c ? "" : " empty");
+
+  $('slider').value = step;
+  $('btnFirst').disabled = $('btnPrev').disabled = step === 0;
+  $('btnNext').disabled = $('btnLast').disabled = step === game.moves.length;
+  document.querySelectorAll('.mv').forEach(el => el.classList.toggle('active', +el.dataset.n === step));
+}
+
+function go(n){ step = Math.max(0, Math.min(game.moves.length, n)); draw(); }
+
+/* init */
+document.title = game.title + " | 賽の音";
+$('gameTitle').textContent = game.title;
+$('gameMeta').innerHTML =
+  `<span>日付：<b>${game.date}</b></span><span>${game.match}</span><span>先手：<b>${game.first}</b></span><span>後手：<b>${game.second}</b></span><span>${game.moves.length}手番</span><span>結果：<b>${game.result}</b></span>`;
+$('slider').max = game.moves.length;
+$('sliderMax').textContent = game.moves.length;
+
+game.moves.forEach((tok, i) => {
+  const b = document.createElement('button');
+  b.className = 'mv ' + (FULL.info[i].actor === 0 ? 'b' : 'w');
+  b.dataset.n = i + 1;
+  b.textContent = (i + 1) + " " + LABELS[i];
+  b.addEventListener('click', () => go(i + 1));
+  $('moveList').appendChild(b);
+});
+
+const here = location.pathname.split('/').pop();
+OTHERS.forEach(g => {
+  const a = document.createElement('a');
+  a.className = 'other' + (g.href === here ? ' now-playing' : '');
+  a.href = g.href;
+  a.innerHTML = `<b>${g.title}</b><span>${g.date}・${g.moves}手番</span>`;
+  $('otherList').appendChild(a);
+});
+
+$('btnFirst').addEventListener('click', () => go(0));
+$('btnPrev').addEventListener('click', () => go(step - 1));
+$('btnNext').addEventListener('click', () => go(step + 1));
+$('btnLast').addEventListener('click', () => go(game.moves.length));
+$('slider').addEventListener('input', e => go(+e.target.value));
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type === 'range') return;
+  if (e.key === 'ArrowRight') go(step + 1);
+  else if (e.key === 'ArrowLeft') go(step - 1);
+  else if (e.key === 'Home') go(0);
+  else if (e.key === 'End') go(game.moves.length);
+});
+
+draw();
+</script>
+
+</body>
+</html>
