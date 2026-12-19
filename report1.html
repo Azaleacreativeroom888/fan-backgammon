@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>バックギャモンに関わる人物 | 賽の音</title>
+<meta name="description" content="バックギャモンの普及・研究・コンピュータ開発・世界選手権などに関わった人物を、名前・国・解説でまとめた一覧。">
+<meta name="robots" content="noai, noimageai">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy-deep:#0b1a2e; --navy-panel:#122943; --point-a:#173a5c; --point-b:#2f6b95;
+    --brass:#c9a24b; --brass-soft:#e3c37a; --ivory:#f1ece1; --slate:#93a8bd;
+    --line:rgba(201,162,75,0.28);
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{ margin:0; background:var(--navy-deep); color:var(--ivory); font-family:"Zen Kaku Gothic New",sans-serif; line-height:1.85; -webkit-font-smoothing:antialiased; }
+  h1,h2,h3,.logo{ font-family:"Shippori Mincho",serif; font-weight:600; letter-spacing:.04em; }
+  .mono{ font-family:"JetBrains Mono",monospace; }
+  a{ color:inherit; }
+
+  header.site-header{
+    position:sticky; top:0; z-index:50; display:flex; align-items:center; justify-content:space-between;
+    padding:18px 6vw; background:rgba(11,26,46,0.88); backdrop-filter:blur(6px); border-bottom:1px solid var(--line);
+  }
+  .logo{ font-size:1.3rem; color:var(--ivory); text-decoration:none; display:flex; align-items:center; gap:10px;}
+  .logo .pip-mark{ width:14px;height:14px;border-radius:50%;background:var(--brass); box-shadow:8px 0 0 var(--brass), 16px 0 0 var(--brass); margin-right:6px;}
+  nav.main-nav{ display:flex; gap:clamp(14px,3vw,32px); font-size:.92rem; }
+  nav.main-nav a{ text-decoration:none; color:var(--slate); padding-bottom:4px; transition:color .2s ease;}
+  nav.main-nav a:hover, nav.main-nav a:focus-visible{ color:var(--brass-soft); }
+  nav.main-nav a.current{ color:var(--ivory); border-bottom:2px solid var(--brass); }
+  .menu-toggle{ display:none; background:none; border:none; color:var(--brass-soft); font-size:1.4rem; cursor:pointer; }
+
+  .points-row{ display:flex; width:100%; height:26px; }
+  .points-row .point{ flex:1; clip-path:polygon(50% 100%,0 0,100% 0); }
+  .points-row .point:nth-child(odd){ background:var(--point-a); }
+  .points-row .point:nth-child(even){ background:var(--point-b); }
+
+  .page-head{ max-width:720px; margin:0 auto; padding:64px 6vw 20px; text-align:center; }
+  .crumb{ font-size:.82rem; color:var(--slate); margin:0 0 14px; }
+  .crumb a{ color:var(--brass-soft); font-weight:700; text-decoration:none; }
+  .crumb a:hover{ text-decoration:underline; }
+  .eyebrow{ display:inline-block; font-family:"JetBrains Mono",monospace; font-size:.78rem; letter-spacing:.28em; color:var(--brass-soft); text-transform:uppercase; margin-bottom:16px; }
+  .page-head h1{ font-size:clamp(2rem,5vw,2.6rem); margin:0 0 14px; }
+  .page-head p{ color:var(--slate); margin:0; }
+
+  .people{ max-width:1000px; margin:48px auto 0; padding:0 6vw; }
+  table.people-table{ width:100%; border-collapse:collapse; background:var(--navy-panel); border:1px solid var(--line); }
+  .people-table thead th{
+    text-align:left; font-family:"JetBrains Mono",monospace; font-size:.74rem; letter-spacing:.2em;
+    color:var(--brass-soft); font-weight:600; padding:14px 20px; border-bottom:2px solid var(--brass);
+  }
+  .people-table tbody tr{ border-bottom:1px solid var(--line); }
+  .people-table tbody tr:last-child{ border-bottom:none; }
+  .people-table tbody tr:hover{ background:rgba(23,58,92,0.45); }
+  .people-table td{ padding:20px; vertical-align:top; font-size:.92rem; }
+  .people-table td.name{ width:24%; }
+  .people-table td.country{ width:16%; color:var(--slate); }
+  .people-table .name b{ display:block; font-family:"Shippori Mincho",serif; font-size:1.08rem; color:var(--ivory); }
+  .people-table .name small{ display:block; font-family:"JetBrains Mono",monospace; font-size:.7rem; color:var(--slate); margin-top:2px; }
+  .people-table .country span{
+    display:inline-block; font-size:.8rem; padding:2px 10px; border:1px solid var(--line); border-radius:2px; color:var(--brass-soft);
+  }
+  .people-table td.desc{ color:var(--ivory); }
+
+  .note{ max-width:1000px; margin:20px auto 100px; padding:0 6vw; font-size:.78rem; color:var(--slate); }
+
+  footer{ border-top:1px solid var(--line); background:var(--navy-panel); }
+  .footer-inner{ max-width:1080px; margin:0 auto; padding:40px 6vw; text-align:center; }
+  .footer-inner p{ font-size:.78rem; color:var(--slate); margin:0 auto 6px; }
+
+  @media (max-width:720px){
+    .menu-toggle{ display:block; }
+    nav.main-nav{ display:none; position:absolute; top:100%; right:6vw; width:200px; flex-direction:column; background:var(--navy-panel); border:1px solid var(--line); border-radius:0 0 6px 6px; padding:12px; gap:6px; }
+    nav.main-nav.active{ display:flex; }
+
+    .people-table, .people-table tbody, .people-table tr, .people-table td{ display:block; width:100%; }
+    .people-table{ background:none; border:none; }
+    .people-table thead{ display:none; }
+    .people-table tbody tr{ background:var(--navy-panel); border:1px solid var(--line); margin-bottom:14px; padding:6px 0; }
+    .people-table td{ padding:8px 18px; }
+    .people-table td.name, .people-table td.country{ width:100%; }
+    .people-table td::before{
+      content:attr(data-label); display:block; font-family:"JetBrains Mono",monospace; font-size:.66rem;
+      letter-spacing:.2em; color:var(--brass-soft); margin-bottom:2px;
+    }
+  }
+  @media (prefers-reduced-motion:reduce){ *{ transition:none !important; scroll-behavior:auto !important; } }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <a href="index.html" class="logo"><span class="pip-mark" aria-hidden="true"></span>賽の音</a>
+  <button class="menu-toggle" onclick="document.getElementById('mainNav').classList.toggle('active')" aria-label="メニューを開く">☰</button>
+  <nav class="main-nav" id="mainNav">
+    <a href="index.html">HOME</a>
+    <a href="blog.html">学習日記</a>
+    <a href="gallery.html" class="current">盤面ギャラリー</a>
+    <a href="about.html">このサイトについて</a>
+  </nav>
+</header>
+
+<div class="points-row" aria-hidden="true">
+  <div class="point"></div><div class="point"></div><div class="point"></div><div class="point"></div>
+  <div class="point"></div><div class="point"></div><div class="point"></div><div class="point"></div>
+  <div class="point"></div><div class="point"></div><div class="point"></div><div class="point"></div>
+</div>
+
+<div class="page-head">
+  <p class="crumb"><a href="gallery.html">ギャラリー</a> ／ バックギャモンに関わる人物</p>
+  <span class="eyebrow">Report 01</span>
+  <h1>バックギャモンに関わる人物</h1>
+  <p>普及、理論、コンピュータ、世界選手権。バックギャモンの歴史に名前が出てくる人たちを、時代順にまとめました。</p>
+</div>
+
+<section class="people">
+  <table class="people-table">
+    <thead>
+      <tr><th>名前</th><th>国</th><th>解説</th></tr>
+    </thead>
+    <tbody>
+
+      <tr>
+        <td class="name" data-label="名前"><b>アレクシス・オボレンスキー</b><small>Alexis Obolensky</small></td>
+        <td class="country" data-label="国"><span>ロシア生まれ・アメリカ</span></td>
+        <td class="desc" data-label="解説">1915〜1986。ロシアの公爵家に生まれ、革命後に家族とともに国外へ逃れてアメリカで暮らした。1960年代に「ワールド・バックギャモン・クラブ」を作って各地で大会を開き、バックギャモンを社交界から一般へ広めたことで「近代バックギャモンの父」と呼ばれる。1967年にはラスベガスで、初めて「世界選手権」の名を掲げた大会を開いた。2018年にアメリカのバックギャモン殿堂入り。</td>
+      </tr>
+
+      <tr>
+        <td class="name" data-label="名前"><b>ティム・ホランド</b><small>Tim Holland</small></td>
+        <td class="country" data-label="国"><span>アメリカ</span></td>
+        <td class="desc" data-label="解説">1960年代後半にラスベガスで開かれた初期の世界選手権で優勝し、1970年代前半まで王者として知られた名プレイヤー。オボレンスキーが広げたブームの最初のスターのひとり。</td>
+      </tr>
+
+      <tr>
+        <td class="name" data-label="名前"><b>ポール・マグリエル</b><small>Paul Magriel</small></td>
+        <td class="country" data-label="国"><span>アメリカ</span></td>
+        <td class="desc" data-label="解説">1946〜2018。ニューヨーク州のジュニアチェス王者から転向した数学の得意なプレイヤーで、1978年にバハマで開かれた世界選手権を制した。1976年の著書『Backgammon』は「バックギャモンの聖書」と呼ばれ、今も定番の教科書。ニューヨーク・タイムズに1977〜1980年までコラムも連載した。のちにポーカーでも活躍。</td>
+      </tr>
+
+      <tr>
+        <td class="name" data-label="名前"><b>ルイジ・ヴィラ</b><small>Luigi Villa</small></td>
+        <td class="country" data-label="国"><span>イタリア</span></td>
+        <td class="desc" data-label="解説">ミラノ出身。1979年にモンテカルロで世界王者になった。その直後、コンピュータ・プログラム「BKG 9.8」と7ポイントマッチを戦って1–7で敗れ、ボードゲームの世界王者として初めてソフトウェアに負けた人物になった。内容ではヴィラの方が正確に打っていたが、ダイスの出目が大きく偏ったとされている。</td>
+      </tr>
+
+      <tr>
+        <td class="name" data-label="名前"><b>ハンス・バーリナー</b><small>Hans Berliner</small></td>
+        <td class="country" data-label="国"><span>ドイツ生まれ・アメリカ</span></td>
+        <td class="desc" data-label="解説">1929〜2017。カーネギーメロン大学のコンピュータ科学者で、通信チェスの世界王者でもあった。作成したバックギャモンのプログラム「BKG 9.8」が1979年にヴィラを下し、ボードゲームやカードゲームを含め、世界王者に勝った初のコンピュータとなった。力任せの計算ではなく、局面の良し悪しを評価する判断力で強くなる作りだった。</td>
+      </tr>
+
+      <tr>
+        <td class="name" data-label="名前"><b>ビル・ロバーティー</b><small>Bill Robertie</small></td>
+        <td class="country" data-label="国"><span>アメリカ</span></td>
+        <td class="desc" data-label="解説">1946年生まれ。チェスのマスターでもあり、モンテカルロの世界選手権を1983年と1987年に制した。『Advanced Backgammon』『501 Essential Backgammon Problems』など多くの解説書を書き、学習者に長く読まれている。のちにダン・ハリントンとポーカーの本も共著。TD-Gammonと対戦して学んだ経験を本にまとめたことでも知られる。</td>
+      </tr>
+
+      <tr>
+        <td class="name" data-label="名前"><b>ジェラルド・テサウロ</b><small>Gerald Tesauro</small></td>
+        <td class="country" data-label="国"><span>アメリカ</span></td>
+        <td class="desc" data-label="解説">IBMの研究者。1992年に、ニューラルネットワークが自分自身との対戦だけで学習する「TD-Gammon」を完成させた。人間のトップ選手に迫る強さで、人があまり打たなかった手をうまく使うことから、実際のバックギャモンの打ち方にも影響を与えた。強化学習の初期の成功例として、AI研究でも有名。</td>
+      </tr>
+
+      <tr>
+        <td class="name" data-label="名前"><b>望月 正行（モチー）</b><small>Masayuki "Mochy" Mochizuki</small></td>
+        <td class="country" data-label="国"><span>日本</span></td>
+        <td class="desc" data-label="解説">1979年生まれ。2009年に日本人として初めてモンテカルロの世界選手権を制し、2021年にも優勝している。エラーの少ない正確なプレーで知られ、解析ソフトを使った学習法の代表的な存在。世界のランキングで1位に挙げられ、2023年にはアメリカのバックギャモン殿堂入りも果たした。日本語の入門書も執筆している。日本からはその後も世界王者が複数生まれている。</td>
+      </tr>
+
+    </tbody>
+  </table>
+</section>
+
+<p class="note">※ 生没年や大会の年は、資料によって1年前後の違いがあります。人物は、今後も勉強しながら追加していく予定です。</p>
+
+<footer>
+  <div class="footer-inner">
+    <p>本サイトのテキスト・画像・デザインのAI学習への使用を禁じます。</p>
+    <p>賽の音 — Backgammon Study Notes</p>
+  </div>
+</footer>
+
+</body>
+</html>
